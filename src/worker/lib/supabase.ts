@@ -155,7 +155,7 @@ export class SupabaseClient {
 
   // --- Action Log ---
 
-  async log(userId: string | null, action: string, details: Record<string, unknown> = {}, isError = false): Promise<void> {
+  async log(userId: string, action: string, details: Record<string, unknown> = {}, isError = false): Promise<void> {
     await this.request('/rest/v1/action_log', {
       method: 'POST',
       body: JSON.stringify({ user_id: userId, action, details, is_error: isError }),

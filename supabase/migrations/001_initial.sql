@@ -83,20 +83,19 @@ CREATE POLICY "owner_memories" ON memories
   FOR ALL USING (auth.uid() = user_id)
   WITH CHECK (auth.uid() = user_id);
 
-CREATE POLICY "owner_usage" ON usage_tracking
+CREATE POLICY "usage_select_own" ON usage_tracking
+  FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "owner_logs" ON action_log
   FOR ALL USING (auth.uid() = user_id)
   WITH CHECK (auth.uid() = user_id);
 
-CREATE POLICY "owner_logs" ON action_log
-  FOR ALL USING (auth.uid() = user_id OR user_id IS NULL)
-  WITH CHECK (auth.uid() = user_id OR user_id IS NULL);
-
 -- Función: registrar consumo de neurons (atómica, sin race conditions)
-CREATE OR REPLACE FUNCTION track_usage(p_neurons REAL)
+CREATE OR REPLACE FUNCTION public.track_usage(p_neurons REAL)
 RETURNS REAL
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   current_total REAL;
@@ -105,43 +104,54 @@ BEGIN
     RAISE EXCEPTION 'p_neurons must be positive';
   END IF;
 
-  INSERT INTO usage_tracking (user_id, date, neurons_used, requests_count)
+  INSERT INTO public.usage_tracking (user_id, date, neurons_used, requests_count)
   VALUES (auth.uid(), CURRENT_DATE, p_neurons, 1)
   ON CONFLICT (user_id, date)
   DO UPDATE SET
-    neurons_used = usage_tracking.neurons_used + EXCLUDED.neurons_used,
-    requests_count = usage_tracking.requests_count + 1
+    neurons_used = public.usage_tracking.neurons_used + EXCLUDED.neurons_used,
+    requests_count = public.usage_tracking.requests_count + 1
   RETURNING neurons_used INTO current_total;
 
   RETURN current_total;
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.track_usage(REAL) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.track_usage(REAL) FROM anon;
+GRANT EXECUTE ON FUNCTION public.track_usage(REAL) TO authenticated;
+
 -- Función: obtener neurons consumidos hoy
-CREATE OR REPLACE FUNCTION get_daily_neurons()
+CREATE OR REPLACE FUNCTION public.get_daily_neurons()
 RETURNS REAL
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 BEGIN
   RETURN COALESCE(
-    (SELECT neurons_used FROM usage_tracking
+    (SELECT neurons_used FROM public.usage_tracking
      WHERE user_id = auth.uid() AND date = CURRENT_DATE),
     0
   );
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.get_daily_neurons() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_daily_neurons() FROM anon;
+GRANT EXECUTE ON FUNCTION public.get_daily_neurons() TO authenticated;
+
 -- Función: actualizar updated_at en conversations al insertar mensajes
-CREATE OR REPLACE FUNCTION update_conversation_timestamp()
-RETURNS TRIGGER AS $$
+CREATE OR REPLACE FUNCTION public.update_conversation_timestamp()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
 BEGIN
-  UPDATE conversations SET updated_at = now()
+  UPDATE public.conversations SET updated_at = now()
   WHERE id = NEW.conversation_id;
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 CREATE TRIGGER trg_message_insert
   AFTER INSERT ON messages
