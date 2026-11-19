@@ -85,9 +85,9 @@ async function handleSendMessage(
 
   chatMessages.push({ role: 'user', content: message });
 
-  const totalInputChars = chatMessages.reduce((sum, m) => sum + m.content.length, 0);
-  const estimatedInputTokens = estimateInputTokens(totalInputChars.toString());
-  const estimatedInputNeurons = (estimatedInputTokens * 5500) / 1_000_000;
+  const totalInputText = chatMessages.map(m => m.content).join(' ');
+  const estInputTokens = estimateInputTokens(totalInputText);
+  const estimatedInputNeurons = (estInputTokens * 5500) / 1_000_000;
   const remainingNeurons = limit - dailyNeurons;
 
   const maxOutputTokens = Math.min(

@@ -6,7 +6,7 @@ const Chat = {
 
   async loadConversations() {
     try {
-      const res = await fetch('/api/conversations', { headers: Auth.headers() });
+      const res = await Auth.authenticatedFetch('/api/conversations');
       if (!res.ok) return;
       this.conversations = await res.json();
       this.renderConversationList();
@@ -39,7 +39,7 @@ const Chat = {
     container.innerHTML = '<div style="text-align:center;padding:32px;color:var(--text-muted)">Cargando...</div>';
 
     try {
-      const res = await fetch(`/api/conversations/${id}`, { headers: Auth.headers() });
+      const res = await Auth.authenticatedFetch(`/api/conversations/${id}`);
       if (!res.ok) return;
       const data = await res.json();
 
@@ -59,9 +59,8 @@ const Chat = {
 
   async deleteConversation(id) {
     try {
-      await fetch(`/api/conversations/${id}`, {
+      await Auth.authenticatedFetch(`/api/conversations/${id}`, {
         method: 'DELETE',
-        headers: Auth.headers(),
       });
 
       if (this.currentConversationId === id) {
@@ -88,9 +87,8 @@ const Chat = {
     this.showTyping();
 
     try {
-      const res = await fetch('/api/chat', {
+      const res = await Auth.authenticatedFetch('/api/chat', {
         method: 'POST',
-        headers: Auth.headers(),
         body: JSON.stringify({
           conversation_id: this.currentConversationId,
           message: text,
@@ -209,7 +207,7 @@ const Chat = {
 
   async updateUsage() {
     try {
-      const res = await fetch('/api/usage', { headers: Auth.headers() });
+      const res = await Auth.authenticatedFetch('/api/usage');
       if (!res.ok) return;
       const data = await res.json();
 
@@ -233,7 +231,7 @@ const Chat = {
 
   async loadMemories() {
     try {
-      const res = await fetch('/api/memories', { headers: Auth.headers() });
+      const res = await Auth.authenticatedFetch('/api/memories');
       if (!res.ok) return;
       this.memories = await res.json();
       this.renderMemories();
@@ -266,9 +264,8 @@ const Chat = {
     if (!content) return;
 
     try {
-      await fetch('/api/memories', {
+      await Auth.authenticatedFetch('/api/memories', {
         method: 'POST',
-        headers: Auth.headers(),
         body: JSON.stringify({ content, category: category.value }),
       });
       input.value = '';
@@ -278,9 +275,8 @@ const Chat = {
 
   async deleteMemory(id) {
     try {
-      await fetch(`/api/memories/${id}`, {
+      await Auth.authenticatedFetch(`/api/memories/${id}`, {
         method: 'DELETE',
-        headers: Auth.headers(),
       });
       await this.loadMemories();
     } catch (_) {}

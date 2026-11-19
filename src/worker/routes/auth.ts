@@ -1,10 +1,26 @@
 import { Env } from '../types';
 import { jsonResponse, errorResponse } from '../lib/middleware';
 
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+const MAX_ATTEMPTS = 5;
+const WINDOW_MS = 15 * 60 * 1000;
+
+function checkRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = loginAttempts.get(ip);
+  if (!entry || now > entry.resetAt) {
+    loginAttempts.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+    return true;
+  }
+  entry.count++;
+  return entry.count <= MAX_ATTEMPTS;
+}
+
 export async function handleAuth(request: Request, env: Env, path: string): Promise<Response> {
   if (path === '/api/auth/signup') return handleSignup(request, env);
   if (path === '/api/auth/login') return handleLogin(request, env);
   if (path === '/api/auth/session') return handleSession(request, env);
+  if (path === '/api/auth/refresh') return handleRefresh(request, env);
   return errorResponse('Ruta no encontrada', 404);
 }
 
@@ -40,6 +56,11 @@ async function handleSignup(request: Request, env: Env): Promise<Response> {
 
 async function handleLogin(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'POST') return errorResponse('Método no permitido', 405);
+
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  if (!checkRateLimit(ip)) {
+    return errorResponse('Demasiados intentos. Intente en 15 minutos.', 429);
+  }
 
   const { email, password } = await request.json() as {
     email: string; password: string;
@@ -84,4 +105,25 @@ async function handleSession(request: Request, env: Env): Promise<Response> {
 
   const user = await res.json() as { id: string; email: string };
   return jsonResponse({ id: user.id, email: user.email });
+}
+
+async function handleRefresh(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST') return errorResponse('Método no permitido', 405);
+
+  const { refresh_token } = await request.json() as { refresh_token: string };
+  if (!refresh_token) return errorResponse('Falta refresh_token');
+
+  const res = await fetch(`${env.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST',
+    headers: {
+      'apikey': env.SUPABASE_ANON_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ refresh_token }),
+  });
+
+  const data = await res.json();
+  if (!res.ok) return errorResponse('Sesión expirada', 401);
+
+  return jsonResponse(data);
 }

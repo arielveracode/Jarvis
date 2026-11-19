@@ -73,6 +73,42 @@ const Auth = {
     };
   },
 
+  async refreshSession() {
+    if (!this.refreshToken) return false;
+    try {
+      const res = await fetch('/api/auth/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: this.refreshToken }),
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      this.token = data.access_token;
+      this.refreshToken = data.refresh_token;
+      try {
+        localStorage.setItem('jarvis_session', JSON.stringify({
+          access_token: data.access_token,
+          refresh_token: data.refresh_token,
+          expires_at: data.expires_at,
+        }));
+      } catch (_) {}
+      return true;
+    } catch (_) { return false; }
+  },
+
+  async authenticatedFetch(url, options = {}) {
+    let res = await fetch(url, { ...options, headers: { ...this.headers(), ...(options.headers || {}) } });
+    if (res.status === 401 && this.refreshToken) {
+      const refreshed = await this.refreshSession();
+      if (refreshed) {
+        res = await fetch(url, { ...options, headers: { ...this.headers(), ...(options.headers || {}) } });
+      } else {
+        this.logout();
+      }
+    }
+    return res;
+  },
+
   logout() {
     this.token = null;
     this.user = null;
