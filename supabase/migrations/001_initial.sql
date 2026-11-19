@@ -68,27 +68,31 @@ ALTER TABLE usage_tracking ENABLE ROW LEVEL SECURITY;
 ALTER TABLE action_log ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "owner_conversations" ON conversations
-  FOR ALL USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  FOR ALL USING ((select auth.uid()) = user_id)
+  WITH CHECK ((select auth.uid()) = user_id);
 
 CREATE POLICY "owner_messages" ON messages
   FOR ALL USING (
-    conversation_id IN (SELECT id FROM conversations WHERE user_id = auth.uid())
+    conversation_id IN (
+      SELECT id FROM conversations WHERE user_id = (select auth.uid())
+    )
   )
   WITH CHECK (
-    conversation_id IN (SELECT id FROM conversations WHERE user_id = auth.uid())
+    conversation_id IN (
+      SELECT id FROM conversations WHERE user_id = (select auth.uid())
+    )
   );
 
 CREATE POLICY "owner_memories" ON memories
-  FOR ALL USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  FOR ALL USING ((select auth.uid()) = user_id)
+  WITH CHECK ((select auth.uid()) = user_id);
 
 CREATE POLICY "usage_select_own" ON usage_tracking
-  FOR SELECT USING (auth.uid() = user_id);
+  FOR SELECT USING ((select auth.uid()) = user_id);
 
 CREATE POLICY "owner_logs" ON action_log
-  FOR ALL USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  FOR ALL USING ((select auth.uid()) = user_id)
+  WITH CHECK ((select auth.uid()) = user_id);
 
 -- Función: registrar consumo de neurons (atómica, sin race conditions)
 CREATE OR REPLACE FUNCTION public.track_usage(p_neurons REAL)
