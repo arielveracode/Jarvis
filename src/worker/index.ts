@@ -4,6 +4,7 @@ import { handleChat } from './routes/chat';
 import { handleMemory } from './routes/memory';
 import { handleHealth } from './routes/health';
 import { corsHeaders, errorResponse } from './lib/middleware';
+import { serveStatic } from './static-files';
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -27,6 +28,9 @@ export default {
       if (path === '/api/health' || path === '/api/usage') {
         return handleHealth(request, env, path);
       }
+
+      const staticResponse = serveStatic(path);
+      if (staticResponse) return staticResponse;
 
       return errorResponse('Ruta no encontrada', 404);
     } catch (err: unknown) {
