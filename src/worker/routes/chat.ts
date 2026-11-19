@@ -106,7 +106,7 @@ async function handleSendMessage(
 
   const estimatedOutputNeurons = (maxOutputTokens * 36400) / 1_000_000;
   const reservedNeurons = estimatedInputNeurons + estimatedOutputNeurons;
-  const reserveResult = await sb.reserveQuota(reservedNeurons, limit);
+  const reserveResult = await sb.reserveQuota(reservedNeurons);
 
   if (reserveResult < 0) {
     await sb.log(user.id, 'quota_exceeded', { reserved_attempted: reservedNeurons, limit });
@@ -124,7 +124,7 @@ async function handleSendMessage(
       Math.min(maxOutputTokens, 1024),
     );
 
-    const newTotal = await sb.adjustQuota(reservedNeurons, result.neurons.total);
+    const newTotal = await sb.adjustQuota(result.neurons.total);
 
     await sb.insertMessage(convId, 'user', message, 0, 0, 0);
     await sb.insertMessage(
@@ -153,7 +153,7 @@ async function handleSendMessage(
       },
     });
   } catch (err: unknown) {
-    await sb.adjustQuota(reservedNeurons, 0);
+    await sb.adjustQuota(0);
 
     const errMsg = err instanceof Error ? err.message : 'Error desconocido';
     await sb.log(user.id, 'inference_error', { error: errMsg, released_neurons: reservedNeurons }, true);
