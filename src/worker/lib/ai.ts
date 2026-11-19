@@ -1,8 +1,8 @@
 import { Env, ChatMessage, AiResponse, NeuronCost } from '../types';
 
-const MODEL = '@cf/zai-org/glm-4.7-flash';
-const NEURONS_PER_M_INPUT = 5500;
-const NEURONS_PER_M_OUTPUT = 36400;
+const MODEL = '@cf/google/gemma-4-26b-a4b-it';
+const NEURONS_PER_M_INPUT = 9091;
+const NEURONS_PER_M_OUTPUT = 27273;
 
 function extractText(raw: unknown): string {
   if (!raw || typeof raw !== 'object') return '';
@@ -52,7 +52,7 @@ export function estimateInputTokens(text: string): number {
 export async function runInference(
   ai: Ai,
   messages: ChatMessage[],
-  maxTokens: number = 1024,
+  maxTokens: number = 400,
 ): Promise<{ text: string; neurons: NeuronCost; usage: { input: number; output: number } }> {
   const rawResponse = await ai.run(MODEL, {
     messages,

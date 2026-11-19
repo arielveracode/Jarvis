@@ -9,14 +9,20 @@ const Voice = {
   audioUnlocked: false,
 
   init() {
-    if (!this.synthesis) return;
-    this.loadVoices();
-    if (this.synthesis.onvoiceschanged !== undefined) {
-      this.synthesis.onvoiceschanged = () => this.loadVoices();
+    if (this.synthesis) {
+      this.loadVoices();
+      if (this.synthesis.onvoiceschanged !== undefined) {
+        this.synthesis.onvoiceschanged = () => this.loadVoices();
+      }
     }
     this.loadSettings();
     const micBtn = document.getElementById('mic-btn');
-    if (micBtn) micBtn.style.display = this.isRecognitionSupported() ? 'flex' : 'none';
+    if (micBtn) {
+      if (!this.isRecognitionSupported()) {
+        micBtn.style.opacity = '0.4';
+        micBtn.title = 'Reconocimiento de voz no disponible en este navegador';
+      }
+    }
   },
 
   loadVoices() {

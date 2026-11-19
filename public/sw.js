@@ -1,10 +1,11 @@
-const CACHE_NAME = 'jarvis-v1';
+const CACHE_NAME = 'jarvis-v3';
 const STATIC_ASSETS = [
   '/',
   '/css/jarvis.css',
   '/js/app.js',
   '/js/auth.js',
   '/js/chat.js',
+  '/js/voice.js',
   '/manifest.json',
 ];
 
