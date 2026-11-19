@@ -104,6 +104,19 @@ async function handleSendMessage(
     }, 429);
   }
 
+  const estimatedOutputNeurons = (maxOutputTokens * 36400) / 1_000_000;
+  const reservedNeurons = estimatedInputNeurons + estimatedOutputNeurons;
+  const reserveResult = await sb.reserveQuota(reservedNeurons, limit);
+
+  if (reserveResult < 0) {
+    await sb.log(user.id, 'quota_exceeded', { reserved_attempted: reservedNeurons, limit });
+    return jsonResponse({
+      error: 'quota_exceeded',
+      message: 'Se alcanzó el límite diario de procesamiento. JARVIS estará disponible nuevamente mañana.',
+      neurons_limit: limit,
+    }, 429);
+  }
+
   try {
     const result = await runInference(
       env.AI,
@@ -111,19 +124,20 @@ async function handleSendMessage(
       Math.min(maxOutputTokens, 1024),
     );
 
+    const newTotal = await sb.adjustQuota(reservedNeurons, result.neurons.total);
+
     await sb.insertMessage(convId, 'user', message, 0, 0, 0);
     await sb.insertMessage(
       convId, 'assistant', result.text,
       result.usage.input, result.usage.output, result.neurons.total
     );
 
-    const newTotal = await sb.trackUsage(result.neurons.total);
-
     await sb.log(user.id, 'chat_inference', {
       conversation_id: convId,
       input_tokens: result.usage.input,
       output_tokens: result.usage.output,
       neurons: result.neurons.total,
+      reserved_neurons: reservedNeurons,
       daily_total: newTotal,
     });
 
@@ -139,8 +153,10 @@ async function handleSendMessage(
       },
     });
   } catch (err: unknown) {
+    await sb.adjustQuota(reservedNeurons, 0);
+
     const errMsg = err instanceof Error ? err.message : 'Error desconocido';
-    await sb.log(user.id, 'inference_error', { error: errMsg }, true);
+    await sb.log(user.id, 'inference_error', { error: errMsg, released_neurons: reservedNeurons }, true);
     return errorResponse(`Error de inferencia: ${errMsg}`, 500);
   }
 }

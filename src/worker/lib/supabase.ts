@@ -153,6 +153,24 @@ export class SupabaseClient {
     return res.json() as Promise<number>;
   }
 
+  async reserveQuota(estimatedNeurons: number, dailyLimit: number): Promise<number> {
+    const res = await this.request('/rest/v1/rpc/reserve_quota', {
+      method: 'POST',
+      body: JSON.stringify({ p_estimated_neurons: estimatedNeurons, p_daily_limit: dailyLimit }),
+    });
+    if (!res.ok) return -1;
+    return res.json() as Promise<number>;
+  }
+
+  async adjustQuota(reservedNeurons: number, actualNeurons: number): Promise<number> {
+    const res = await this.request('/rest/v1/rpc/adjust_quota', {
+      method: 'POST',
+      body: JSON.stringify({ p_reserved_neurons: reservedNeurons, p_actual_neurons: actualNeurons }),
+    });
+    if (!res.ok) return -1;
+    return res.json() as Promise<number>;
+  }
+
   // --- Action Log ---
 
   async log(userId: string, action: string, details: Record<string, unknown> = {}, isError = false): Promise<void> {
