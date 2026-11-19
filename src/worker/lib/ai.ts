@@ -4,6 +4,37 @@ const MODEL = '@cf/zai-org/glm-4.7-flash';
 const NEURONS_PER_M_INPUT = 5500;
 const NEURONS_PER_M_OUTPUT = 36400;
 
+function extractText(raw: unknown): string {
+  if (!raw || typeof raw !== 'object') return '';
+  const r = raw as Record<string, unknown>;
+
+  // Standard Cloudflare Workers AI format
+  if (typeof r.response === 'string' && r.response.trim()) {
+    return stripThinkBlocks(r.response);
+  }
+
+  // OpenAI-compatible choices format
+  const choices = r.choices as Array<Record<string, unknown>> | undefined;
+  if (Array.isArray(choices) && choices.length > 0) {
+    const msg = choices[0]?.message as Record<string, unknown> | undefined;
+    const content = msg?.content ?? choices[0]?.text;
+    if (typeof content === 'string' && content.trim()) return content.trim();
+  }
+
+  // Other common field names
+  for (const field of ['text', 'result', 'output', 'content', 'answer']) {
+    const val = r[field];
+    if (typeof val === 'string' && val.trim()) return stripThinkBlocks(val);
+  }
+
+  return '';
+}
+
+function stripThinkBlocks(text: string): string {
+  // Remove <think>...</think> reasoning blocks (GLM and similar models)
+  return text.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/<think>[\s\S]*$/gi, '').trim();
+}
+
 export function calculateNeurons(inputTokens: number, outputTokens: number): NeuronCost {
   const input_neurons = (inputTokens * NEURONS_PER_M_INPUT) / 1_000_000;
   const output_neurons = (outputTokens * NEURONS_PER_M_OUTPUT) / 1_000_000;
@@ -23,15 +54,16 @@ export async function runInference(
   messages: ChatMessage[],
   maxTokens: number = 1024,
 ): Promise<{ text: string; neurons: NeuronCost; usage: { input: number; output: number } }> {
-  const response = await ai.run(MODEL, {
+  const rawResponse = await ai.run(MODEL, {
     messages,
     max_tokens: maxTokens,
-  }) as unknown as AiResponse;
+  }) as unknown;
 
-  const text = response.response || '';
+  const text = extractText(rawResponse);
 
   let inputTokens: number;
   let outputTokens: number;
+  const response = rawResponse as AiResponse;
 
   if (response.usage) {
     inputTokens = response.usage.prompt_tokens;

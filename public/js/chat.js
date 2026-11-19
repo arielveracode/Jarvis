@@ -113,6 +113,7 @@ const Chat = {
       }
 
       this.appendMessage('assistant', data.response, data.usage?.neurons_this_message);
+      if (typeof Voice !== 'undefined') Voice.speak(data.response);
       this.updateUsage();
       await this.loadConversations();
     } catch (err) {

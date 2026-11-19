@@ -53,6 +53,7 @@ async function showApp() {
   Chat.updateUsage();
   Chat.loadConversations();
   Chat.loadMemories();
+  if (typeof Voice !== 'undefined') Voice.init();
 
   document.getElementById('message-input').focus();
 }

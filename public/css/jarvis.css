@@ -607,6 +607,93 @@ html, body {
 
 .overlay.visible { display: block; }
 
+/* --- Voice UI --- */
+.btn-mic {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.btn-mic:hover { background: var(--bg-input); color: var(--text-primary); }
+
+.btn-mic.listening {
+  background: var(--danger);
+  color: white;
+  border-color: var(--danger);
+  animation: mic-pulse 1s infinite;
+}
+
+@keyframes mic-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+  50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+}
+
+#voice-toggle-btn.active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-glow);
+}
+
+.voice-status {
+  max-width: 780px;
+  margin: 0 auto 6px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  text-align: center;
+}
+
+.voice-status.listening {
+  color: var(--danger);
+  background: rgba(239, 68, 68, 0.1);
+  animation: status-blink 1s infinite;
+}
+
+.voice-status.speaking {
+  color: var(--accent);
+  background: var(--accent-glow);
+  animation: status-blink 1.5s infinite;
+}
+
+@keyframes status-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.voice-toast {
+  position: fixed;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  opacity: 0;
+  transition: all 0.3s ease;
+  z-index: 200;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.voice-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
 /* --- Mobile --- */
 @media (max-width: 768px) {
   .sidebar {
