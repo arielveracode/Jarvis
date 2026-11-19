@@ -93,10 +93,18 @@ CREATE POLICY "owner_logs" ON action_log
 
 -- Función: registrar consumo de neurons (atómica, sin race conditions)
 CREATE OR REPLACE FUNCTION track_usage(p_neurons REAL)
-RETURNS REAL AS $$
+RETURNS REAL
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 DECLARE
   current_total REAL;
 BEGIN
+  IF p_neurons <= 0 THEN
+    RAISE EXCEPTION 'p_neurons must be positive';
+  END IF;
+
   INSERT INTO usage_tracking (user_id, date, neurons_used, requests_count)
   VALUES (auth.uid(), CURRENT_DATE, p_neurons, 1)
   ON CONFLICT (user_id, date)
@@ -107,11 +115,15 @@ BEGIN
 
   RETURN current_total;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
 -- Función: obtener neurons consumidos hoy
 CREATE OR REPLACE FUNCTION get_daily_neurons()
-RETURNS REAL AS $$
+RETURNS REAL
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 BEGIN
   RETURN COALESCE(
     (SELECT neurons_used FROM usage_tracking
@@ -119,7 +131,7 @@ BEGIN
     0
   );
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
 -- Función: actualizar updated_at en conversations al insertar mensajes
 CREATE OR REPLACE FUNCTION update_conversation_timestamp()
